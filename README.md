@@ -88,5 +88,5 @@ This project is part of Moodle and is therefore licensed under the [GNU GPL v3 o
 
 ---
 <div align="center">
-  <i>Developed with ❤️ for Open Education.</i>
+  <i>Developed by Ilyas Akkus for Open Education.</i>
 </div>
