@@ -1,0 +1,45 @@
+{{!
+    @template local_coursemeta/auto_fields_info
+
+    Shows auto-populated field values on the edit form page.
+
+    @package local_coursemeta
+}}
+
+<div class="card mb-3 border-info">
+    <div class="card-header bg-info text-white">
+        <i class="fa fa-cogs"></i> {{#str}}auto_panel_title, local_coursemeta{{/str}}
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6 mb-1">
+                <strong><i class="fa fa-fingerprint"></i> {{#str}}contentidentifier, local_coursemeta{{/str}}:</strong>
+                <code>{{identifier}}</code>
+            </div>
+            <div class="col-md-6 mb-1">
+                <strong><i class="fa fa-user"></i> {{#str}}contentcreator, local_coursemeta{{/str}}:</strong>
+                {{creator}}
+            </div>
+            <div class="col-md-6 mb-1">
+                <strong><i class="fa fa-file-code-o"></i> {{#str}}contentformat, local_coursemeta{{/str}}:</strong>
+                {{format}}
+            </div>
+            <div class="col-md-6 mb-1">
+                <strong><i class="fa fa-database"></i> {{#str}}contentfilesize, local_coursemeta{{/str}}:</strong>
+                {{filesize}}
+            </div>
+            <div class="col-md-6 mb-1">
+                <strong><i class="fa fa-link"></i> URL:</strong>
+                <a href="{{url}}" target="_blank">{{url}}</a>
+            </div>
+            <div class="col-md-3 mb-1">
+                <strong><i class="fa fa-calendar"></i> {{#str}}contentdatecreated, local_coursemeta{{/str}}:</strong>
+                {{date_created}}
+            </div>
+            <div class="col-md-3 mb-1">
+                <strong><i class="fa fa-pencil"></i> {{#str}}contentdatemodified, local_coursemeta{{/str}}:</strong>
+                {{date_modified}}
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="local/coursemeta/db" VERSION="2026021901" COMMENT="XMLDB file for local_coursemeta"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="local_coursemeta" COMMENT="Stores resource-level metadata and license information for open courseware.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to course.id"/>
+        <FIELD NAME="cmid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Course module ID"/>
+        <FIELD NAME="identifier" TYPE="char" LENGTH="36" NOTNULL="true" SEQUENCE="false" COMMENT="UUID v4 unique identifier"/>
+        <FIELD NAME="title" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Resource title (manual)"/>
+        <FIELD NAME="description" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Short description max 200 chars (manual)"/>
+        <FIELD NAME="license" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="License code e.g. cc-by-sa-4.0 (manual)"/>
+        <FIELD NAME="keywords" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Comma-separated keywords (manual)"/>
+        <FIELD NAME="learning_resource_type" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="Resource type e.g. pdf, video (manual)"/>
+        <FIELD NAME="creator" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Auto-filled from Moodle user"/>
+        <FIELD NAME="format" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="Auto-detected MIME type"/>
+        <FIELD NAME="filesize" TYPE="int" LENGTH="10" NOTNULL="false" DEFAULT="0" SEQUENCE="false" COMMENT="Auto-calculated file size in bytes"/>
+        <FIELD NAME="url" TYPE="char" LENGTH="500" NOTNULL="false" SEQUENCE="false" COMMENT="Auto-generated resource URL"/>
+        <FIELD NAME="date_created" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Auto timestamp"/>
+        <FIELD NAME="date_modified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Auto timestamp"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="courseid_fk" TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="cmid_idx" UNIQUE="true" FIELDS="cmid" COMMENT="Each course module has at most one metadata record"/>
+        <INDEX NAME="courseid_idx" UNIQUE="false" FIELDS="courseid"/>
+        <INDEX NAME="identifier_idx" UNIQUE="true" FIELDS="identifier"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_coursecore_meta" COMMENT="Stores course-level metadata and license information">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Course ID"/>
+        <FIELD NAME="identifier" TYPE="char" LENGTH="36" NOTNULL="true" SEQUENCE="false" COMMENT="UUID v4 unique identifier"/>
+        <FIELD NAME="title" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Course metadata title"/>
+        <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Description"/>
+        <FIELD NAME="license" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="License code e.g. cc-by-sa-4.0"/>
+        <FIELD NAME="keywords" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Comma-separated keywords"/>
+        <FIELD NAME="creator" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Auto-filled from user submitting metadata"/>
+        <FIELD NAME="date_created" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Creation timestamp"/>
+        <FIELD NAME="date_modified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Modification timestamp"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="courseid_fk" TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="courseid_idx" UNIQUE="true" FIELDS="courseid" COMMENT="One metadata record per course"/>
+        <INDEX NAME="identifier_idx" UNIQUE="true" FIELDS="identifier"/>
+      </INDEXES>
+    </TABLE>
+  </TABLES>
+</XMLDB>

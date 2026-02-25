@@ -1,0 +1,218 @@
+/**
+ * Styles for local_coursemeta plugin.
+ *
+ * @package     local_coursemeta
+ * @copyright   2026 Açıkders Portal
+ * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/* ===== Metadata Badge Card ===== */
+.coursemeta-badge {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    transition: box-shadow 0.3s ease;
+}
+
+.coursemeta-badge:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.coursemeta-title {
+    color: #1a237e;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border-bottom: 2px solid #e8eaf6;
+    padding-bottom: 10px;
+    margin-bottom: 15px;
+}
+
+.coursemeta-title i {
+    color: #ff9800;
+    margin-right: 8px;
+}
+
+/* ===== License Badge ===== */
+.coursemeta-license {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.coursemeta-license-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.coursemeta-license-badge:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    color: #ffffff;
+    text-decoration: none;
+    filter: brightness(1.1);
+}
+
+/* ===== CC Icons ===== */
+.cc-icon {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.9);
+    text-align: center;
+    line-height: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #333;
+}
+
+.cc-icon-cc::before {
+    content: "CC";
+    font-size: 8px;
+}
+
+.cc-icon-by::before {
+    content: "BY";
+    font-size: 8px;
+}
+
+.cc-icon-sa::before {
+    content: "SA";
+    font-size: 8px;
+}
+
+.cc-icon-nc::before {
+    content: "NC";
+    font-size: 8px;
+}
+
+.cc-icon-nd::before {
+    content: "ND";
+    font-size: 8px;
+}
+
+.cc-icon-zero::before {
+    content: "0";
+    font-size: 11px;
+}
+
+/* ===== Metadata Details Grid ===== */
+.coursemeta-label {
+    font-weight: 600;
+    color: #546e7a;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.coursemeta-label i {
+    color: #78909c;
+    width: 16px;
+    text-align: center;
+    margin-right: 4px;
+}
+
+.coursemeta-value {
+    color: #37474f;
+    font-size: 0.9rem;
+    margin-left: 4px;
+}
+
+.coursemeta-item {
+    padding: 6px 10px;
+    background-color: rgba(0, 0, 0, 0.02);
+    border-radius: 6px;
+    border-left: 3px solid #bbdefb;
+}
+
+/* ===== Keywords ===== */
+.coursemeta-keywords {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.coursemeta-keyword-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-left: 4px;
+}
+
+.coursemeta-keyword {
+    font-size: 0.8rem;
+    font-weight: 400;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background-color: #e3f2fd !important;
+    color: #1565c0 !important;
+    border: 1px solid #bbdefb;
+}
+
+/* ===== Form Styling ===== */
+.coursemeta-form .form-group {
+    margin-bottom: 1rem;
+}
+
+/* ===== Sidebar Block Styling ===== */
+.coursemeta-badge.block {
+    margin-top: 0 !important;
+    border: none;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, .15);
+    background: #fff;
+    border-radius: .25rem;
+    margin-bottom: 1.5rem;
+}
+
+.coursemeta-badge.block .card-body {
+    padding: 1rem;
+}
+
+.coursemeta-badge.block .coursemeta-chips {
+    flex-direction: column;
+}
+
+.coursemeta-badge.block .coursemeta-title {
+    font-size: 1rem;
+    border-bottom: 1px solid #dee2e6;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+}
+
+.coursemeta-badge.block .coursemeta-item {
+    padding: 6px 14px;
+    border-left: 3px solid #bbdefb;
+    font-size: 0.85rem;
+}
+
+.coursemeta-badge.block .coursemeta-license-badge {
+    font-size: 0.8rem;
+    padding: 4px 10px;
+}
+
+.coursemeta-badge.block .coursemeta-desc {
+    font-size: 0.85rem;
+}
+
+.coursemeta-badge.block .coursemeta-identifier {
+    word-break: break-all;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+    .coursemeta-license {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

@@ -1,0 +1,165 @@
+{{!
+    @template local_coursemeta/metadata_badge
+
+    Displays resource metadata and license badge on activity pages.
+
+    @package local_coursemeta
+}}
+
+{{#has_metadata}}
+<div class="coursemeta-badge card mb-3 mt-3" id="coursemeta-badge">
+    <div class="card-body">
+        <h5 class="card-title coursemeta-title">
+            <i class="fa fa-certificate"></i>
+            {{{str_title}}}
+        </h5>
+
+        <div class="coursemeta-content">
+            {{! License badge }}
+
+
+            {{! Title & description }}
+            {{#has_title}}
+            <div class="coursemeta-desc mb-2">
+                <strong>{{{title}}}</strong>
+                {{#has_description}}
+                <span class="text-muted"> — {{{description}}}</span>
+                {{/has_description}}
+            </div>
+            {{/has_title}}
+
+            {{! Details grid }}
+            <div class="coursemeta-details">
+                <div class="coursemeta-chips d-flex flex-wrap gap-2 mb-3">
+                    {{#has_resource_type}}
+                    <div class="coursemeta-item flex-grow-1">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-file-o"></i> {{{str_resource_type}}}:
+                        </span>
+                        <span class="coursemeta-value">{{{resource_type}}}</span>
+                    </div>
+                    {{/has_resource_type}}
+
+                    {{#has_creator}}
+                    <div class="coursemeta-item flex-grow-1">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-user"></i> {{{str_creator}}}:
+                        </span>
+                        <span class="coursemeta-value">{{{creator}}}</span>
+                    </div>
+                    {{/has_creator}}
+
+                    {{^is_course_meta}}
+                    {{#has_format}}
+                    <div class="coursemeta-item flex-grow-1">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-file-code-o"></i> {{{str_format}}}:
+                        </span>
+                        <span class="coursemeta-value">{{{format}}}</span>
+                    </div>
+                    {{/has_format}}
+
+                    {{#has_filesize}}
+                    <div class="coursemeta-item flex-grow-1">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-database"></i> {{{str_filesize}}}:
+                        </span>
+                        <span class="coursemeta-value">{{{filesize}}}</span>
+                    </div>
+                    {{/has_filesize}}
+                    {{/is_course_meta}}
+
+                    <div class="coursemeta-item flex-grow-1">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-calendar"></i> {{{str_date_created}}}:
+                        </span>
+                        <span class="coursemeta-value">{{{date_created}}}</span>
+                    </div>
+
+                    <div class="coursemeta-item flex-grow-1">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-pencil"></i> {{{str_date_modified}}}:
+                        </span>
+                        <span class="coursemeta-value">{{{date_modified}}}</span>
+                    </div>
+                    
+                    {{#has_license}}
+                    <div class="coursemeta-item flex-grow-1 w-100">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-balance-scale"></i> {{{str_identifier}}}:
+                        </span>
+                        <span class="coursemeta-value d-inline-flex align-items-center gap-1" title="UUID: {{{identifier}}}">
+                            <a href="{{{license_url}}}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
+                                {{#license_icons}}
+                                <span class="cc-icon cc-icon-{{icon}}" style="vertical-align: middle;"></span>
+                                {{/license_icons}}
+                                <span class="ms-1">{{{license_name}}}</span>
+                            </a>
+                        </span>
+                    </div>
+                    {{/has_license}}
+                    
+                    {{^has_license}}
+                    <div class="coursemeta-item flex-grow-1 w-100">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-fingerprint"></i> {{{str_identifier}}}:
+                        </span>
+                        <span class="coursemeta-value text-muted" title="UUID: {{{identifier}}}" style="cursor: help;">
+                            <i class="fa fa-info-circle"></i> Lisans Belirtilmedi
+                        </span>
+                    </div>
+                    {{/has_license}}
+                </div>
+            </div>
+
+            {{! Keywords }}
+            {{#has_keywords}}
+            <div class="coursemeta-keywords mt-2">
+                <span class="coursemeta-label">
+                    <i class="fa fa-tags"></i> {{{str_keywords}}}:
+                </span>
+                <div class="coursemeta-keyword-list">
+                    {{#keywords}}
+                    <span class="badge badge-secondary coursemeta-keyword">{{{keyword}}}</span>
+                    {{/keywords}}
+                </div>
+            </div>
+            {{/has_keywords}}
+        </div>
+    </div>
+</div>
+{{/has_metadata}}
+
+<script>
+    // Move the course metadata badge to the sidebar/block region if available.
+    document.addEventListener('DOMContentLoaded', function() {
+        var badge = document.getElementById('coursemeta-badge');
+        var sidebar = document.querySelector('section[data-region="blocks-column"]') || 
+                      document.getElementById('block-region-side-pre') || 
+                      document.querySelector('.drawer-right');
+                      
+        if (badge && sidebar) {
+            // Prepend the badge to the sidebar so it appears at the top.
+            sidebar.insertBefore(badge, sidebar.firstChild);
+            
+            // Add block styling
+            badge.style.marginTop = '0';
+            badge.classList.add('block');
+
+            // Attempt to automatically open the right-hand sidebar drawer in Moodle 4.x themes
+            var drawerToggle = document.querySelector('[data-action="toggle-drawer"][data-preference="drawer-open-block"]') || 
+                               document.querySelector('.drawer-right-toggle') ||
+                               document.querySelector('.drawer-toggle[data-target*="block"]');
+                               
+            if (drawerToggle && drawerToggle.getAttribute('aria-expanded') === 'false') {
+                // If the drawer toggle exists and the drawer is currently closed (aria-expanded="false"), click it to open!
+                // We use setTimeout to ensure Moodle's own JS has finished initializing the drawer states.
+                setTimeout(function() {
+                    if (drawerToggle.getAttribute('aria-expanded') === 'false') {
+                        drawerToggle.click();
+                    }
+                }, 500);
+            }
+        }
+    });
+</script>
