@@ -78,5 +78,39 @@ function xmldb_local_coursemeta_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026022507, 'local', 'coursemeta');
     }
 
+    if ($oldversion < 2026031700) {
+        $table = new xmldb_table('local_coursecore_meta');
+        $field = new xmldb_field('difficulty_level', XMLDB_TYPE_CHAR, '30', null, null, null, null, 'keywords');
+
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        upgrade_plugin_savepoint(true, 2026031700, 'local', 'coursemeta');
+    }
+
+    if ($oldversion < 2026040700) {
+        $table = new xmldb_table('local_coursecore_meta');
+        $field = new xmldb_field('alan', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'difficulty_level');
+
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        upgrade_plugin_savepoint(true, 2026040700, 'local', 'coursemeta');
+    }
+
+    if ($oldversion < 2026041700) {
+        // No schema changes. This savepoint forces Moodle to register the new plugin version
+        // and refresh plugin caches/templates after the instructor profile card update.
+        upgrade_plugin_savepoint(true, 2026041700, 'local', 'coursemeta');
+    }
+
+    if ($oldversion < 2026041701) {
+        // No schema changes. Refreshes caches after the robust instructor lookup and
+        // browser-side profile enrichment fallback.
+        upgrade_plugin_savepoint(true, 2026041701, 'local', 'coursemeta');
+    }
+
     return true;
 }

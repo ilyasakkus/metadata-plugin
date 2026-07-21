@@ -37,8 +37,6 @@ if ($hassiteconfig) {
         'cc-by-nd-4.0'    => 'CC BY-ND 4.0',
         'cc-by-nc-nd-4.0' => 'CC BY-NC-ND 4.0',
         'cc0-1.0'         => 'CC0 1.0',
-        'gfdl'            => 'GNU FDL',
-        'mit'             => 'MIT',
     ];
 
     $settings->add(new admin_setting_configselect(

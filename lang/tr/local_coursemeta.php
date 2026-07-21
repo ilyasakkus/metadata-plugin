@@ -44,6 +44,14 @@ $string['keywords'] = 'Anahtar Kelimeler';
 $string['keywords_help'] = 'Bu kaynağı tanımlayan 5-10 adet virgülle ayrılmış anahtar kelime girin.';
 $string['learning_resource_type'] = 'Kaynak Türü';
 $string['learning_resource_type_help'] = 'Öğrenme kaynağının türünü seçin.';
+$string['alan'] = 'Alan';
+$string['alan_help'] = '"Müfredat Dışı" kategorisinin altındaki alanlardan birini seçin.';
+$string['alan_select'] = '-- Alan seçin --';
+$string['alan_invalid'] = 'Lütfen listeden geçerli bir alan seçin.';
+$string['difficulty_level'] = 'Zorluk Seviyesi';
+$string['difficulty_level_beginner'] = 'Başlangıç';
+$string['difficulty_level_intermediate'] = 'Orta Seviye';
+$string['difficulty_level_advanced'] = 'İleri Seviye';
 
 // Lisans adları.
 $string['license_none'] = '-- Lisans seçin --';
@@ -75,7 +83,7 @@ $string['metadatasaved'] = 'Kaynak metadata bilgileri başarıyla kaydedildi.';
 $string['nopermission'] = 'Kaynak metadata bilgilerini yönetme yetkiniz bulunmuyor.';
 $string['nometadata'] = 'Bu kaynak için henüz metadata tanımlanmamış.';
 $string['description_too_long'] = 'Açıklama en fazla 200 karakter olmalıdır.';
-$string['auto_fields_info'] = 'Aşağıdaki alanlar sistem tarafından otomatik doldurulur: Tanımlayıcı (UUID), Oluşturucu, Oluşturma Tarihi, Değiştirilme Tarihi, Format (MIME tipi), Dosya Boyutu ve URL.';
+$string['auto_fields_info'] = 'Aşağıdaki alanlar sistem tarafından otomatik doldurulur: Tanımlayıcı (UUID), Oluşturucu, Kurs Kategorisi, Oluşturma Tarihi, Değiştirilme Tarihi, Format (MIME tipi), Dosya Boyutu ve URL.';
 
 // Badge / gösterim etiketleri.
 $string['oer_info_title'] = 'Açık Eğitim Kaynağı';
@@ -85,6 +93,7 @@ $string['contentformat'] = 'Format';
 $string['contentfilesize'] = 'Dosya Boyutu';
 $string['contentkeywords'] = 'Anahtar Kelimeler';
 $string['contentresourcetype'] = 'Kaynak Türü';
+$string['coursecategory'] = 'Kurs Kategorisi';
 $string['contentdatecreated'] = 'Oluşturulma';
 $string['contentdatemodified'] = 'Düzenlenme';
 $string['contentidentifier'] = 'Lisans';
@@ -111,6 +120,6 @@ $string['settings_show_in_course_desc'] = 'Etkinleştirildiğinde, metadata ve l
 // Kurs seviyesi metadata.
 $string['editcoursemetadata'] = 'Kurs Metadatasını Düzenle';
 $string['course_info_header'] = 'Kurs Metadata Bilgileri';
-$string['course_auto_fields_info'] = 'Aşağıdaki alanlar otomatik olarak doldurulur: Tanımlayıcı (UUID), Oluşturucu, Oluşturma Tarihi ve Değiştirilme Tarihi.';
+$string['course_auto_fields_info'] = 'Aşağıdaki alanlar otomatik olarak doldurulur: Tanımlayıcı (UUID), Oluşturucu, Kurs Kategorisi, Oluşturma Tarihi ve Değiştirilme Tarihi.';
 $string['coursemetadatasaved'] = 'Kurs metadata bilgileri başarıyla kaydedildi.';
 $string['coursemeta_course_title'] = 'Kurs Metadatası';

@@ -34,6 +34,104 @@ class course_metadata_manager {
     /** @var string Database table name for course metadata. */
     const TABLE = 'local_coursecore_meta';
 
+    /** @var string Parent category name used to populate the "Alan" selector. */
+    const ALAN_PARENT_CATEGORY = 'Müfredat Dışı';
+
+    /**
+     * Get available course difficulty levels.
+     *
+     * @return array Difficulty code => display label.
+     */
+    public static function get_difficulty_levels(): array {
+        return [
+            'beginner' => get_string('difficulty_level_beginner', 'local_coursemeta'),
+            'intermediate' => get_string('difficulty_level_intermediate', 'local_coursemeta'),
+            'advanced' => get_string('difficulty_level_advanced', 'local_coursemeta'),
+        ];
+    }
+
+    /**
+     * Get the parent category used for alan options.
+     *
+     * @return object|null Category record or null if not found.
+     */
+    protected static function get_alan_parent_category(): ?object {
+        global $DB;
+
+        $categories = $DB->get_records(
+            'course_categories',
+            ['name' => self::ALAN_PARENT_CATEGORY],
+            'sortorder ASC, id ASC',
+            'id, name, parent'
+        );
+
+        if (empty($categories)) {
+            return null;
+        }
+
+        return reset($categories) ?: null;
+    }
+
+    /**
+     * Get alan options from direct children of the "Müfredat Dışı" category.
+     *
+     * @param int $currentalan Currently selected category id, if any.
+     * @return array Select options.
+     */
+    public static function get_alan_options(int $currentalan = 0): array {
+        global $DB;
+
+        $options = ['' => get_string('alan_select', 'local_coursemeta')];
+        $parent = self::get_alan_parent_category();
+
+        if ($parent) {
+            $children = $DB->get_records(
+                'course_categories',
+                ['parent' => $parent->id],
+                'sortorder ASC, name ASC, id ASC',
+                'id, name'
+            );
+
+            foreach ($children as $child) {
+                $options[(string)$child->id] = $child->name;
+            }
+        }
+
+        if ($currentalan > 0 && !isset($options[(string)$currentalan])) {
+            $current = $DB->get_record('course_categories', ['id' => $currentalan], 'id, name', IGNORE_MISSING);
+            if ($current) {
+                $options[(string)$current->id] = $current->name;
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * Resolve the display name for a saved alan value.
+     *
+     * @param mixed $alan Saved alan value.
+     * @return string Human-readable display label.
+     */
+    public static function get_alan_display($alan): string {
+        global $DB;
+
+        $alan = trim((string)$alan);
+        if ($alan === '') {
+            return '';
+        }
+
+        $categoryid = (int)$alan;
+        if ($categoryid > 0) {
+            $category = $DB->get_record('course_categories', ['id' => $categoryid], 'id, name', IGNORE_MISSING);
+            if ($category) {
+                return $category->name;
+            }
+        }
+
+        return $alan;
+    }
+
     /**
      * Get metadata record for a course.
      *
@@ -53,13 +151,14 @@ class course_metadata_manager {
      * @return int The record ID.
      */
     public static function save(object $data): int {
-        global $DB, $USER;
+        global $DB;
 
         $now = time();
         $existing = self::get_by_course($data->courseid);
 
-        // Auto-populate creator from current user.
-        $data->creator = trim($USER->firstname . ' ' . $USER->lastname);
+        // Auto-populate creator from active instructors in course participants.
+        $data->creator = metadata_manager::get_course_instructors_display((int)$data->courseid);
+        $data->alan = !empty($data->alan) ? (int)$data->alan : null;
 
         if ($existing) {
             $data->id = $existing->id;
@@ -143,10 +242,49 @@ class course_metadata_manager {
             }
         }
 
+        // Difficulty level.
+        if (!empty($meta->difficulty_level)) {
+            $context->has_difficulty_level = true;
+            $levels = self::get_difficulty_levels();
+            $context->difficulty_level = $levels[$meta->difficulty_level] ?? $meta->difficulty_level;
+        }
+
+        if (!empty($meta->alan)) {
+            $alandisplay = self::get_alan_display($meta->alan);
+            if ($alandisplay !== '') {
+                $context->has_alan = true;
+                $context->alan = $alandisplay;
+            }
+        }
+
         // Auto-populated fields.
-        if (!empty($meta->creator)) {
+        $creatorinfo = metadata_manager::get_course_instructors_profiled_display($courseid);
+        $creator = $creatorinfo->html;
+        if (empty($creator) && !empty($meta->creator)) {
+            $creator = s($meta->creator); // Backward-compatible fallback.
+        }
+
+        if (!empty($creator)) {
             $context->has_creator = true;
-            $context->creator = $meta->creator;
+            $context->creator = $creator;
+        }
+
+        if (!empty($creatorinfo->avatarurl)) {
+            $context->has_creator_avatar = true;
+            $context->creator_avatar_url = $creatorinfo->avatarurl;
+            $context->creator_avatar_alt = $creatorinfo->avataralt;
+        }
+
+        if (!empty($creatorinfo->profiles)) {
+            $context->has_creator_profiles = true;
+            $context->creator_profiles = $creatorinfo->profiles;
+            $context->creator_profile_api_url = metadata_manager::ACADEMIC_PROFILE_API_URL;
+        }
+
+        $coursecategory = metadata_manager::get_course_category_display($courseid);
+        if (!empty($coursecategory)) {
+            $context->has_course_category = true;
+            $context->course_category = $coursecategory;
         }
 
         $context->date_created = userdate($meta->date_created, get_string('strftimedatefullshort', 'langconfig'));
@@ -157,6 +295,9 @@ class course_metadata_manager {
         $context->str_license = get_string('licensedunder', 'local_coursemeta');
         $context->str_creator = get_string('contentcreator', 'local_coursemeta');
         $context->str_keywords = get_string('contentkeywords', 'local_coursemeta');
+        $context->str_course_category = get_string('coursecategory', 'local_coursemeta');
+        $context->str_alan = get_string('alan', 'local_coursemeta');
+        $context->str_difficulty_level = get_string('difficulty_level', 'local_coursemeta');
         $context->str_date_created = get_string('contentdatecreated', 'local_coursemeta');
         $context->str_date_modified = get_string('contentdatemodified', 'local_coursemeta');
         $context->str_identifier = get_string('contentidentifier', 'local_coursemeta');

@@ -44,6 +44,14 @@ $string['keywords'] = 'Keywords';
 $string['keywords_help'] = 'Enter 5-10 comma-separated keywords describing this resource.';
 $string['learning_resource_type'] = 'Resource Type';
 $string['learning_resource_type_help'] = 'Select the type of learning resource.';
+$string['alan'] = 'Area';
+$string['alan_help'] = 'Select one of the areas under the "Müfredat Dışı" category.';
+$string['alan_select'] = '-- Select an area --';
+$string['alan_invalid'] = 'Please select a valid area from the list.';
+$string['difficulty_level'] = 'Difficulty Level';
+$string['difficulty_level_beginner'] = 'Beginner';
+$string['difficulty_level_intermediate'] = 'Intermediate';
+$string['difficulty_level_advanced'] = 'Advanced';
 
 // License names.
 $string['license_none'] = '-- Select a license --';
@@ -75,7 +83,7 @@ $string['metadatasaved'] = 'Resource metadata has been saved successfully.';
 $string['nopermission'] = 'You do not have permission to manage resource metadata.';
 $string['nometadata'] = 'No metadata has been defined for this resource yet.';
 $string['description_too_long'] = 'Description must be 200 characters or fewer.';
-$string['auto_fields_info'] = 'The following fields are automatically populated by the system: Identifier (UUID), Creator, Date Created, Date Modified, Format (MIME type), File Size, and URL.';
+$string['auto_fields_info'] = 'The following fields are automatically populated by the system: Identifier (UUID), Creator, Course Category, Date Created, Date Modified, Format (MIME type), File Size, and URL.';
 
 // Badge / display labels.
 $string['oer_info_title'] = 'Open Educational Resource';
@@ -85,6 +93,7 @@ $string['contentformat'] = 'Format';
 $string['contentfilesize'] = 'File Size';
 $string['contentkeywords'] = 'Keywords';
 $string['contentresourcetype'] = 'Resource Type';
+$string['coursecategory'] = 'Course Category';
 $string['contentdatecreated'] = 'Created';
 $string['contentdatemodified'] = 'Modified';
 $string['contentidentifier'] = 'License';
@@ -111,6 +120,6 @@ $string['settings_show_in_course_desc'] = 'When enabled, metadata and license ba
 // Course-level metadata.
 $string['editcoursemetadata'] = 'Edit Course Metadata';
 $string['course_info_header'] = 'Course Metadata Information';
-$string['course_auto_fields_info'] = 'The following fields are automatically populated: Identifier (UUID), Creator, Date Created, and Date Modified.';
+$string['course_auto_fields_info'] = 'The following fields are automatically populated: Identifier (UUID), Creator, Course Category, Date Created, and Date Modified.';
 $string['coursemetadatasaved'] = 'Course metadata has been saved successfully.';
 $string['coursemeta_course_title'] = 'Course Metadata';

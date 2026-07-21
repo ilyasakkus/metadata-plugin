@@ -34,6 +34,12 @@ class metadata_manager {
     /** @var string Database table name. */
     const TABLE = 'local_coursemeta';
 
+    /** @var string Base URL used for instructor profile links. */
+    const INSTRUCTOR_PROFILE_BASE_URL = 'https://akademi.inonu.edu.tr/';
+
+    /** @var string API endpoint used to enrich instructor metadata. */
+    const ACADEMIC_PROFILE_API_URL = 'https://panel.inonu.edu.tr/servlet/academic/profile';
+
     /**
      * Generate a UUID v4.
      *
@@ -61,8 +67,6 @@ class metadata_manager {
             'cc-by-nd-4.0'    => get_string('license_cc_by_nd_4', 'local_coursemeta'),
             'cc-by-nc-nd-4.0' => get_string('license_cc_by_nc_nd_4', 'local_coursemeta'),
             'cc0-1.0'         => get_string('license_cc0_1', 'local_coursemeta'),
-            'gfdl'            => get_string('license_gfdl', 'local_coursemeta'),
-            'mit'             => get_string('license_mit', 'local_coursemeta'),
         ];
     }
 
@@ -213,6 +217,354 @@ class metadata_manager {
     }
 
     /**
+     * Get active course instructor details based on participant roles.
+     *
+     * Uses roles with archetype teacher/editingteacher and returns only actively enrolled users.
+     *
+     * @param int $courseid Course ID.
+     * @return array Instructor detail objects.
+     */
+    public static function get_course_instructors(int $courseid): array {
+        global $CFG, $DB;
+
+        if ($courseid <= 0) {
+            return [];
+        }
+
+        $context = \context_course::instance($courseid, IGNORE_MISSING);
+        if (!$context) {
+            return [];
+        }
+
+        $instructors = [];
+        $roles = $DB->get_records_list('role', 'archetype', ['editingteacher', 'teacher'], 'sortorder ASC, id ASC', 'id');
+        foreach ($roles as $role) {
+            $users = get_role_users(
+                $role->id,
+                $context,
+                false,
+                'u.id, u.firstname, u.lastname, u.username',
+                'u.lastname ASC, u.firstname ASC'
+            );
+            self::add_course_instructor_users($instructors, $users, $context);
+        }
+
+        // Moodle course contacts may use custom role ids and no teacher archetype.
+        if (empty($instructors) && !empty($CFG->coursecontact)) {
+            $roleids = array_filter(array_map('intval', explode(',', $CFG->coursecontact)));
+            foreach ($roleids as $roleid) {
+                $users = get_role_users(
+                    $roleid,
+                    $context,
+                    false,
+                    'u.id, u.firstname, u.lastname, u.username',
+                    'u.lastname ASC, u.firstname ASC'
+                );
+                self::add_course_instructor_users($instructors, $users, $context);
+            }
+        }
+
+        // Fallback for custom instructor roles that may not use teacher archetypes.
+        if (empty($instructors)) {
+            $users = get_enrolled_users(
+                $context,
+                'moodle/course:update',
+                0,
+                'u.id, u.firstname, u.lastname, u.username',
+                'u.lastname ASC, u.firstname ASC',
+                0,
+                0,
+                true
+            );
+            self::add_course_instructor_users($instructors, $users, $context);
+        }
+
+        return array_values($instructors);
+    }
+
+    /**
+     * Add active enrolled users to an instructor collection.
+     *
+     * @param array $instructors Instructor collection keyed by user id.
+     * @param array $users Candidate user records.
+     * @param \context_course $context Course context.
+     */
+    protected static function add_course_instructor_users(array &$instructors, array $users, \context_course $context): void {
+        foreach ($users as $user) {
+            if (!is_enrolled($context, $user->id, '', true)) {
+                continue;
+            }
+
+            if (!isset($instructors[$user->id])) {
+                $instructors[$user->id] = (object)[
+                    'id' => $user->id,
+                    'fullname' => fullname($user),
+                    'username' => $user->username ?? '',
+                ];
+            }
+        }
+    }
+
+    /**
+     * Get active course instructor names based on participant roles.
+     *
+     * @param int $courseid Course ID.
+     * @return array Instructor full names.
+     */
+    public static function get_course_instructor_names(int $courseid): array {
+        $instructors = self::get_course_instructors($courseid);
+        return array_map(static function($instructor): string {
+            return $instructor->fullname;
+        }, $instructors);
+    }
+
+    /**
+     * Get active course instructors as a display string.
+     *
+     * @param int $courseid Course ID.
+     * @return string Instructor names joined by comma.
+     */
+    public static function get_course_instructors_display(int $courseid): string {
+        $names = self::get_course_instructor_names($courseid);
+        return implode(', ', $names);
+    }
+
+    /**
+     * Build a public instructor profile URL from a username.
+     *
+     * @param string $username Moodle username.
+     * @return string Public profile URL.
+     */
+    public static function get_instructor_profile_url(string $username): string {
+        $username = trim($username);
+        if ($username === '') {
+            return '';
+        }
+
+        return self::INSTRUCTOR_PROFILE_BASE_URL . rawurlencode($username);
+    }
+
+    /**
+     * Get active course instructors as linked HTML.
+     *
+     * @param int $courseid Course ID.
+     * @return string HTML string containing linked instructor names.
+     */
+    public static function get_course_instructors_linked_display(int $courseid): string {
+        $instructors = self::get_course_instructors($courseid);
+        $items = [];
+
+        foreach ($instructors as $instructor) {
+            $label = s($instructor->fullname);
+            $url = self::get_instructor_profile_url($instructor->username ?? '');
+
+            if ($url !== '') {
+                $items[] = \html_writer::link($url, $label, [
+                    'target' => '_blank',
+                    'rel' => 'noopener noreferrer',
+                ]);
+            } else {
+                $items[] = $label;
+            }
+        }
+
+        return implode(', ', $items);
+    }
+
+    /**
+     * Fetch academic profile data for an instructor username.
+     *
+     * @param string $username Moodle username.
+     * @return object|null Profile data with title and profileimageurl properties.
+     */
+    public static function get_academic_profile(string $username): ?object {
+        global $CFG;
+
+        static $profiles = [];
+
+        $username = trim($username);
+        if ($username === '') {
+            return null;
+        }
+
+        if (array_key_exists($username, $profiles)) {
+            return $profiles[$username];
+        }
+
+        $profiles[$username] = null;
+
+        try {
+            require_once($CFG->libdir . '/filelib.php');
+
+            $curl = new \curl();
+            $url = self::ACADEMIC_PROFILE_API_URL . '?username=' . rawurlencode($username);
+            $response = $curl->get($url, [], [
+                'CURLOPT_CONNECTTIMEOUT' => 2,
+                'CURLOPT_TIMEOUT' => 4,
+            ]);
+
+            if (empty($response)) {
+                return null;
+            }
+
+            $payload = json_decode($response);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                return null;
+            }
+
+            $record = self::normalise_academic_profile_payload($payload);
+            if (!$record) {
+                return null;
+            }
+
+            if (!empty($record->username) && strtolower($record->username) !== strtolower($username)) {
+                return null;
+            }
+
+            $title = trim((string)($record->title ?? $record->invan ?? $record->unvan ?? ''));
+            $profileimageurl = trim((string)($record->profileImageUrl ?? $record->profileimageurl ?? ''));
+            if ($profileimageurl !== '' && !filter_var($profileimageurl, FILTER_VALIDATE_URL)) {
+                $profileimageurl = '';
+            }
+
+            $profiles[$username] = (object)[
+                'title' => $title,
+                'profileimageurl' => $profileimageurl,
+            ];
+        } catch (\Throwable $e) {
+            debugging('local_coursemeta: academic profile lookup failed for username ' . $username, DEBUG_DEVELOPER);
+        }
+
+        return $profiles[$username];
+    }
+
+    /**
+     * Normalise supported profile API payload shapes to one profile object.
+     *
+     * @param mixed $payload Decoded JSON payload.
+     * @return object|null Profile object or null.
+     */
+    protected static function normalise_academic_profile_payload($payload): ?object {
+        if (is_array($payload)) {
+            $payload = reset($payload);
+        }
+
+        if (!is_object($payload)) {
+            return null;
+        }
+
+        foreach (['data', 'profile', 'result'] as $property) {
+            if (isset($payload->{$property})) {
+                $nested = $payload->{$property};
+                if (is_array($nested)) {
+                    $nested = reset($nested);
+                }
+                if (is_object($nested)) {
+                    return $nested;
+                }
+            }
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Build enriched instructor display data for the course metadata card.
+     *
+     * @param int $courseid Course ID.
+     * @return object Object with html, avatarurl, and avataralt properties.
+     */
+    public static function get_course_instructors_profiled_display(int $courseid): object {
+        $instructors = self::get_course_instructors($courseid);
+        $items = [];
+        $result = (object)[
+            'html' => '',
+            'avatarurl' => '',
+            'avataralt' => '',
+            'profiles' => [],
+        ];
+
+        foreach ($instructors as $instructor) {
+            $profile = self::get_academic_profile($instructor->username ?? '');
+            $displayname = $instructor->fullname;
+            $url = self::get_instructor_profile_url($instructor->username ?? '');
+
+            if ($profile && !empty($profile->title)) {
+                $displayname = trim($profile->title . ' ' . $displayname);
+            }
+
+            if ($profile && $result->avatarurl === '' && !empty($profile->profileimageurl)) {
+                $result->avatarurl = $profile->profileimageurl;
+                $result->avataralt = $displayname;
+            }
+
+            $label = s($displayname);
+            $result->profiles[] = [
+                'username' => $instructor->username ?? '',
+                'name' => $displayname,
+                'profile_url' => $url,
+            ];
+
+            if ($url !== '') {
+                $items[] = \html_writer::link($url, $label, [
+                    'target' => '_blank',
+                    'rel' => 'noopener noreferrer',
+                ]);
+            } else {
+                $items[] = $label;
+            }
+        }
+
+        $result->html = implode(', ', $items);
+        return $result;
+    }
+
+    /**
+     * Get the course category display name for a course.
+     *
+     * Returns the full category path when available.
+     *
+     * @param int $courseid Course ID.
+     * @return string Course category display name.
+     */
+    public static function get_course_category_display(int $courseid): string {
+        global $DB;
+
+        if ($courseid <= 0) {
+            return '';
+        }
+
+        $course = $DB->get_record('course', ['id' => $courseid], 'id, category', IGNORE_MISSING);
+        if (!$course || empty($course->category)) {
+            return '';
+        }
+
+        $category = $DB->get_record('course_categories', ['id' => $course->category], 'id, name, path', IGNORE_MISSING);
+        if (!$category) {
+            return '';
+        }
+
+        if (empty($category->path)) {
+            return $category->name;
+        }
+
+        $categoryids = array_filter(array_map('intval', explode('/', trim($category->path, '/'))));
+        if (empty($categoryids)) {
+            return $category->name;
+        }
+
+        $categories = $DB->get_records_list('course_categories', 'id', $categoryids, '', 'id, name');
+        $names = [];
+        foreach ($categoryids as $categoryid) {
+            if (!empty($categories[$categoryid]->name)) {
+                $names[] = $categories[$categoryid]->name;
+            }
+        }
+
+        return implode(' / ', $names) ?: $category->name;
+    }
+
+    /**
      * Save or update metadata for a course module.
      * Auto-populates system fields on save.
      *
@@ -220,13 +572,13 @@ class metadata_manager {
      * @return int The record ID.
      */
     public static function save(object $data): int {
-        global $DB, $USER;
+        global $DB;
 
         $now = time();
         $existing = self::get_by_cmid($data->cmid);
 
-        // Auto-populate creator from current user.
-        $data->creator = trim($USER->firstname . ' ' . $USER->lastname);
+        // Auto-populate creator from active instructors in course participants.
+        $data->creator = self::get_course_instructors_display((int)$data->courseid);
 
         // Auto-populate URL.
         $data->url = self::generate_resource_url($data->cmid);
@@ -345,9 +697,33 @@ class metadata_manager {
         }
 
         // Auto-populated fields.
-        if (!empty($meta->creator)) {
+        $creatorinfo = self::get_course_instructors_profiled_display((int)$meta->courseid);
+        $creator = $creatorinfo->html;
+        if (empty($creator) && !empty($meta->creator)) {
+            $creator = s($meta->creator); // Backward-compatible fallback.
+        }
+
+        if (!empty($creator)) {
             $context->has_creator = true;
-            $context->creator = $meta->creator;
+            $context->creator = $creator;
+        }
+
+        if (!empty($creatorinfo->avatarurl)) {
+            $context->has_creator_avatar = true;
+            $context->creator_avatar_url = $creatorinfo->avatarurl;
+            $context->creator_avatar_alt = $creatorinfo->avataralt;
+        }
+
+        if (!empty($creatorinfo->profiles)) {
+            $context->has_creator_profiles = true;
+            $context->creator_profiles = $creatorinfo->profiles;
+            $context->creator_profile_api_url = self::ACADEMIC_PROFILE_API_URL;
+        }
+
+        $coursecategory = self::get_course_category_display((int)$meta->courseid);
+        if (!empty($coursecategory)) {
+            $context->has_course_category = true;
+            $context->course_category = $coursecategory;
         }
 
         if (!empty($meta->format)) {
@@ -376,6 +752,7 @@ class metadata_manager {
         $context->str_filesize = get_string('contentfilesize', 'local_coursemeta');
         $context->str_keywords = get_string('contentkeywords', 'local_coursemeta');
         $context->str_resource_type = get_string('contentresourcetype', 'local_coursemeta');
+        $context->str_course_category = get_string('coursecategory', 'local_coursemeta');
         $context->str_date_created = get_string('contentdatecreated', 'local_coursemeta');
         $context->str_date_modified = get_string('contentdatemodified', 'local_coursemeta');
         $context->str_identifier = get_string('contentidentifier', 'local_coursemeta');

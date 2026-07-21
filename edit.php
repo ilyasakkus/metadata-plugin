@@ -91,7 +91,11 @@ echo $OUTPUT->heading(get_string('editmetadata', 'local_coursemeta') . ': ' . $c
 if ($existing) {
     $autocontext = new stdClass();
     $autocontext->identifier = $existing->identifier;
-    $autocontext->creator = $existing->creator;
+    $autocontext->creator = metadata_manager::get_course_instructors_display((int)$course->id);
+    if (empty($autocontext->creator) && !empty($existing->creator)) {
+        $autocontext->creator = $existing->creator;
+    }
+    $autocontext->coursecategory = metadata_manager::get_course_category_display((int)$course->id) ?: '-';
     $autocontext->format = $existing->format ?: '-';
     $autocontext->filesize = metadata_manager::format_filesize((int)($existing->filesize ?? 0));
     $autocontext->url = $existing->url ?: '-';

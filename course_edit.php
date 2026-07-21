@@ -25,6 +25,7 @@
 require_once(__DIR__ . '/../../config.php');
 
 use local_coursemeta\course_metadata_manager;
+use local_coursemeta\metadata_manager;
 use local_coursemeta\form\course_metadata_form;
 
 $courseid = required_param('courseid', PARAM_INT);
@@ -53,7 +54,13 @@ $PAGE->navbar->add(get_string('editcoursemetadata', 'local_coursemeta'));
 $existing = course_metadata_manager::get_by_course($courseid);
 
 // Prepare form.
-$form = new course_metadata_form($pageurl->out(false), null, 'post', '', ['class' => 'coursemeta-form']);
+$form = new course_metadata_form(
+    $pageurl->out(false),
+    ['currentalan' => (int)($existing->alan ?? 0)],
+    'post',
+    '',
+    ['class' => 'coursemeta-form']
+);
 
 if ($existing) {
     if (empty($existing->courseid)) {
@@ -92,7 +99,11 @@ echo $OUTPUT->heading(get_string('editcoursemetadata', 'local_coursemeta'));
 if ($existing) {
     $autocontext = new stdClass();
     $autocontext->identifier = $existing->identifier;
-    $autocontext->creator = $existing->creator;
+    $autocontext->creator = metadata_manager::get_course_instructors_display((int)$courseid);
+    if (empty($autocontext->creator) && !empty($existing->creator)) {
+        $autocontext->creator = $existing->creator;
+    }
+    $autocontext->coursecategory = metadata_manager::get_course_category_display((int)$courseid) ?: '-';
     $autocontext->date_created = userdate($existing->date_created, get_string('strftimedatefullshort', 'langconfig'));
     $autocontext->date_modified = userdate($existing->date_modified, get_string('strftimedatefullshort', 'langconfig'));
 

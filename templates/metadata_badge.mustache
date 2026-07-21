@@ -7,12 +7,32 @@
 }}
 
 {{#has_metadata}}
-<div class="coursemeta-badge card mb-3 mt-3" id="coursemeta-badge">
+<div class="coursemeta-badge card mb-3 mt-3" id="coursemeta-badge" data-coursemeta-template-version="2026041701" data-creator-profile-api="{{creator_profile_api_url}}">
+    {{#has_creator_profiles}}
+    <span class="coursemeta-creator-profiles d-none" aria-hidden="true">
+        {{#creator_profiles}}
+        <span class="coursemeta-creator-profile"
+            data-username="{{username}}"
+            data-name="{{name}}"
+            data-profile-url="{{profile_url}}"></span>
+        {{/creator_profiles}}
+    </span>
+    {{/has_creator_profiles}}
     <div class="card-body">
-        <h5 class="card-title coursemeta-title">
-            <i class="fa fa-certificate"></i>
-            {{{str_title}}}
-        </h5>
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <h5 class="card-title coursemeta-title mb-0">
+                <i class="fa fa-certificate"></i>
+                {{{str_title}}}
+            </h5>
+            <span data-coursemeta-role="creator-avatar-slot">
+            {{#has_creator_avatar}}
+            <img src="{{creator_avatar_url}}" alt="{{creator_avatar_alt}}" width="56" height="56"
+                class="coursemeta-creator-avatar rounded-circle ml-2"
+                loading="lazy"
+                style="width: 56px; height: 56px; object-fit: cover;">
+            {{/has_creator_avatar}}
+            </span>
+        </div>
 
         <div class="coursemeta-content">
             {{! License badge }}
@@ -45,9 +65,36 @@
                         <span class="coursemeta-label">
                             <i class="fa fa-user"></i> {{{str_creator}}}:
                         </span>
-                        <span class="coursemeta-value">{{{creator}}}</span>
+                        <span class="coursemeta-value" data-coursemeta-role="creator-value">{{{creator}}}</span>
                     </div>
                     {{/has_creator}}
+
+                    {{#has_course_category}}
+                    <div class="coursemeta-item flex-grow-1">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-folder-open"></i> {{{str_course_category}}}:
+                        </span>
+                        <span class="coursemeta-value">{{{course_category}}}</span>
+                    </div>
+                    {{/has_course_category}}
+
+                    {{#has_alan}}
+                    <div class="coursemeta-item flex-grow-1">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-sitemap"></i> {{{str_alan}}}:
+                        </span>
+                        <span class="coursemeta-value">{{{alan}}}</span>
+                    </div>
+                    {{/has_alan}}
+
+                    {{#has_difficulty_level}}
+                    <div class="coursemeta-item flex-grow-1">
+                        <span class="coursemeta-label">
+                            <i class="fa fa-signal"></i> {{{str_difficulty_level}}}:
+                        </span>
+                        <span class="coursemeta-value">{{{difficulty_level}}}</span>
+                    </div>
+                    {{/has_difficulty_level}}
 
                     {{^is_course_meta}}
                     {{#has_format}}
@@ -137,6 +184,118 @@
         var sidebar = document.querySelector('section[data-region="blocks-column"]') || 
                       document.getElementById('block-region-side-pre') || 
                       document.querySelector('.drawer-right');
+
+        function enhanceCreatorProfiles() {
+            if (!badge || typeof fetch !== 'function') {
+                return;
+            }
+
+            var api = badge.getAttribute('data-creator-profile-api');
+            var profileNodes = badge.querySelectorAll('.coursemeta-creator-profile[data-username]');
+            var creatorValue = badge.querySelector('[data-coursemeta-role="creator-value"]');
+            var avatarSlot = badge.querySelector('[data-coursemeta-role="creator-avatar-slot"]');
+
+            if (!api || !profileNodes.length || !creatorValue) {
+                return;
+            }
+
+            function firstObject(payload) {
+                if (Array.isArray(payload)) {
+                    return payload[0] || null;
+                }
+                if (!payload || typeof payload !== 'object') {
+                    return null;
+                }
+                var nested = payload.data || payload.profile || payload.result;
+                if (Array.isArray(nested)) {
+                    return nested[0] || payload;
+                }
+                if (nested && typeof nested === 'object') {
+                    return nested;
+                }
+                return payload;
+            }
+
+            function appendCreator(item, index) {
+                if (index > 0) {
+                    creatorValue.appendChild(document.createTextNode(', '));
+                }
+
+                if (item.profileUrl) {
+                    var link = document.createElement('a');
+                    link.href = item.profileUrl;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = item.label;
+                    creatorValue.appendChild(link);
+                    return;
+                }
+
+                creatorValue.appendChild(document.createTextNode(item.label));
+            }
+
+            var requests = Array.prototype.map.call(profileNodes, function(node) {
+                var username = node.getAttribute('data-username') || '';
+                var fallbackName = node.getAttribute('data-name') || '';
+                var profileUrl = node.getAttribute('data-profile-url') || '';
+
+                return fetch(api + '?username=' + encodeURIComponent(username), {credentials: 'omit'})
+                    .then(function(response) {
+                        if (!response.ok) {
+                            throw new Error('Profile response failed');
+                        }
+                        return response.json();
+                    })
+                    .then(function(payload) {
+                        var record = firstObject(payload);
+                        if (!record || record.username && record.username.toLowerCase() !== username.toLowerCase()) {
+                            return {label: fallbackName, profileUrl: profileUrl, imageUrl: ''};
+                        }
+
+                        var title = record.title || record.invan || record.unvan || '';
+                        var label = (title ? title + ' ' : '') + fallbackName;
+                        return {
+                            label: label,
+                            profileUrl: profileUrl,
+                            imageUrl: record.profileImageUrl || record.profileimageurl || ''
+                        };
+                    })
+                    .catch(function() {
+                        return {label: fallbackName, profileUrl: profileUrl, imageUrl: ''};
+                    });
+            });
+
+            Promise.all(requests).then(function(items) {
+                if (!items.length) {
+                    return;
+                }
+
+                creatorValue.textContent = '';
+                items.forEach(appendCreator);
+
+                if (avatarSlot && !avatarSlot.querySelector('img')) {
+                    var avatarItem = items.find(function(item) {
+                        return !!item.imageUrl;
+                    });
+
+                    if (avatarItem) {
+                        var image = document.createElement('img');
+                        image.src = avatarItem.imageUrl;
+                        image.alt = avatarItem.label;
+                        image.width = 56;
+                        image.height = 56;
+                        image.loading = 'lazy';
+                        image.className = 'coursemeta-creator-avatar rounded-circle ml-2';
+                        image.style.width = '56px';
+                        image.style.height = '56px';
+                        image.style.objectFit = 'cover';
+                        avatarSlot.appendChild(image);
+                    }
+                }
+            });
+        }
+
+        enhanceCreatorProfiles();
                       
         if (badge && sidebar) {
             // Prepend the badge to the sidebar so it appears at the top.

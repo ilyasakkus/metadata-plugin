@@ -28,6 +28,7 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
 
+use local_coursemeta\course_metadata_manager;
 use local_coursemeta\metadata_manager;
 
 /**
@@ -40,6 +41,7 @@ class course_metadata_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
+        $currentalan = !empty($this->_customdata['currentalan']) ? (int)$this->_customdata['currentalan'] : 0;
 
         // Hidden fields.
         $mform->addElement('hidden', 'courseid');
@@ -84,6 +86,17 @@ class course_metadata_form extends \moodleform {
         $mform->setType('keywords', PARAM_TEXT);
         $mform->addHelpButton('keywords', 'keywords', 'local_coursemeta');
 
+        // Alan.
+        $alanoptions = course_metadata_manager::get_alan_options($currentalan);
+        $mform->addElement('select', 'alan', get_string('alan', 'local_coursemeta'), $alanoptions);
+        $mform->setType('alan', PARAM_INT);
+        $mform->addHelpButton('alan', 'alan', 'local_coursemeta');
+
+        // Difficulty level.
+        $difficultylevels = course_metadata_manager::get_difficulty_levels();
+        $mform->addElement('select', 'difficulty_level', get_string('difficulty_level', 'local_coursemeta'), $difficultylevels);
+        $mform->setType('difficulty_level', PARAM_ALPHANUMEXT);
+
         // Info box.
         $mform->addElement('static', 'auto_info', '',
             '<div class="alert alert-info mt-3">' .
@@ -94,5 +107,25 @@ class course_metadata_form extends \moodleform {
 
         // Buttons.
         $this->add_action_buttons(true, get_string('savechanges'));
+    }
+
+    /**
+     * Validate course-level metadata form values.
+     *
+     * @param array $data Form data.
+     * @param array $files Uploaded files.
+     * @return array Validation errors.
+     */
+    public function validation($data, $files) {
+        $errors = parent::validation($data, $files);
+
+        if (!empty($data['alan'])) {
+            $alanoptions = course_metadata_manager::get_alan_options((int)$data['alan']);
+            if (!isset($alanoptions[(string)$data['alan']])) {
+                $errors['alan'] = get_string('alan_invalid', 'local_coursemeta');
+            }
+        }
+
+        return $errors;
     }
 }
