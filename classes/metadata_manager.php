@@ -225,16 +225,41 @@ class metadata_manager {
      * @return array Instructor detail objects.
      */
     public static function get_course_instructors(int $courseid): array {
-        global $CFG, $DB;
+        return self::lookup_course_instructors($courseid) ?? [];
+    }
 
+    /**
+     * Look up active instructors, allowing callers to use saved metadata when a context is missing.
+     *
+     * @param int $courseid Course ID.
+     * @return array|null Instructor detail objects, or null if the context lookup failed.
+     */
+    private static function lookup_course_instructors(int $courseid): ?array {
         if ($courseid <= 0) {
             return [];
         }
 
-        $context = \context_course::instance($courseid, IGNORE_MISSING);
-        if (!$context) {
-            return [];
+        try {
+            $context = \context_course::instance($courseid, IGNORE_MISSING);
+            return $context ? self::get_context_instructors($context) : null;
+        } catch (\dml_missing_record_exception $e) {
+            if ($e->tablename !== 'context') {
+                throw $e;
+            }
+
+            debugging('local_coursemeta: Missing context during instructor lookup for course ' . $courseid, DEBUG_DEVELOPER);
+            return null;
         }
+    }
+
+    /**
+     * Find active instructors using role assignments and Moodle's enrolment API.
+     *
+     * @param \context_course $context Course context.
+     * @return array Instructor detail objects.
+     */
+    private static function get_context_instructors(\context_course $context): array {
+        global $CFG, $DB;
 
         $instructors = [];
         $roles = $DB->get_records_list('role', 'archetype', ['editingteacher', 'teacher'], 'sortorder ASC, id ASC', 'id');
@@ -312,21 +337,19 @@ class metadata_manager {
      * @return array Instructor full names.
      */
     public static function get_course_instructor_names(int $courseid): array {
-        $instructors = self::get_course_instructors($courseid);
-        return array_map(static function($instructor): string {
-            return $instructor->fullname;
-        }, $instructors);
+        return array_column(self::get_course_instructors($courseid), 'fullname');
     }
 
     /**
      * Get active course instructors as a display string.
      *
      * @param int $courseid Course ID.
+     * @param string $fallback Saved creator to use if the context lookup failed.
      * @return string Instructor names joined by comma.
      */
-    public static function get_course_instructors_display(int $courseid): string {
-        $names = self::get_course_instructor_names($courseid);
-        return implode(', ', $names);
+    public static function get_course_instructors_display(int $courseid, string $fallback = ''): string {
+        $instructors = self::lookup_course_instructors($courseid);
+        return $instructors === null ? $fallback : implode(', ', array_column($instructors, 'fullname'));
     }
 
     /**
@@ -578,7 +601,7 @@ class metadata_manager {
         $existing = self::get_by_cmid($data->cmid);
 
         // Auto-populate creator from active instructors in course participants.
-        $data->creator = self::get_course_instructors_display((int)$data->courseid);
+        $data->creator = self::get_course_instructors_display((int)$data->courseid, $existing->creator ?? '');
 
         // Auto-populate URL.
         $data->url = self::generate_resource_url($data->cmid);

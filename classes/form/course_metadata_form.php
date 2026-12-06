@@ -36,12 +36,15 @@ use local_coursemeta\metadata_manager;
  */
 class course_metadata_form extends \moodleform {
 
+    /** @var array Category options available for the Alan field. */
+    private array $alanoptions = [];
+
     /**
      * Define the form elements.
      */
     protected function definition() {
         $mform = $this->_form;
-        $currentalan = !empty($this->_customdata['currentalan']) ? (int)$this->_customdata['currentalan'] : 0;
+        $currentalan = (int)($this->_customdata['currentalan'] ?? 0);
 
         // Hidden fields.
         $mform->addElement('hidden', 'courseid');
@@ -87,8 +90,8 @@ class course_metadata_form extends \moodleform {
         $mform->addHelpButton('keywords', 'keywords', 'local_coursemeta');
 
         // Alan.
-        $alanoptions = course_metadata_manager::get_alan_options($currentalan);
-        $mform->addElement('select', 'alan', get_string('alan', 'local_coursemeta'), $alanoptions);
+        $this->alanoptions = course_metadata_manager::get_alan_options($currentalan);
+        $mform->addElement('select', 'alan', get_string('alan', 'local_coursemeta'), $this->alanoptions);
         $mform->setType('alan', PARAM_INT);
         $mform->addHelpButton('alan', 'alan', 'local_coursemeta');
 
@@ -119,11 +122,10 @@ class course_metadata_form extends \moodleform {
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
 
-        if (!empty($data['alan'])) {
-            $alanoptions = course_metadata_manager::get_alan_options((int)$data['alan']);
-            if (!isset($alanoptions[(string)$data['alan']])) {
-                $errors['alan'] = get_string('alan_invalid', 'local_coursemeta');
-            }
+        // QuickForm can omit unavailable select values from the exported data.
+        $alan = $this->_form->getSubmitValue('alan') ?? $data['alan'] ?? 0;
+        if ((!is_int($alan) && !is_string($alan)) || ($alan !== '' && !isset($this->alanoptions[$alan]))) {
+            $errors['alan'] = get_string('alan_invalid', 'local_coursemeta');
         }
 
         return $errors;

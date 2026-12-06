@@ -81,7 +81,7 @@ class course_metadata_manager {
     public static function get_alan_options(int $currentalan = 0): array {
         global $DB;
 
-        $options = ['' => get_string('alan_select', 'local_coursemeta')];
+        $options = [0 => get_string('alan_select', 'local_coursemeta')];
         $parent = self::get_alan_parent_category();
 
         if ($parent) {
@@ -121,15 +121,12 @@ class course_metadata_manager {
             return '';
         }
 
-        $categoryid = (int)$alan;
-        if ($categoryid > 0) {
-            $category = $DB->get_record('course_categories', ['id' => $categoryid], 'id, name', IGNORE_MISSING);
-            if ($category) {
-                return $category->name;
-            }
+        if (!ctype_digit($alan)) {
+            return $alan;
         }
 
-        return $alan;
+        $category = $DB->get_record('course_categories', ['id' => (int)$alan], 'id, name', IGNORE_MISSING);
+        return $category ? $category->name : '';
     }
 
     /**
@@ -157,7 +154,7 @@ class course_metadata_manager {
         $existing = self::get_by_course($data->courseid);
 
         // Auto-populate creator from active instructors in course participants.
-        $data->creator = metadata_manager::get_course_instructors_display((int)$data->courseid);
+        $data->creator = metadata_manager::get_course_instructors_display((int)$data->courseid, $existing->creator ?? '');
         $data->alan = !empty($data->alan) ? (int)$data->alan : null;
 
         if ($existing) {
