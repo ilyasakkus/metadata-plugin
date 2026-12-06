@@ -119,3 +119,6 @@ $string['course_info_header'] = 'Kurs Metadata Bilgileri';
 $string['course_auto_fields_info'] = 'Aşağıdaki alanlar otomatik olarak doldurulur: Tanımlayıcı (UUID), Oluşturucu, Kurs Kategorisi, Oluşturma Tarihi ve Değiştirilme Tarihi.';
 $string['coursemetadatasaved'] = 'Kurs metadata bilgileri başarıyla kaydedildi.';
 $string['coursemeta_course_title'] = 'Kurs Metadatası';
+
+// Önbellek tanımları.
+$string['cachedef_contentupdate'] = 'Her kursun son içerik değişikliği';

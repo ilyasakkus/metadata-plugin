@@ -52,6 +52,8 @@ The sidebar card appears on the course page using course details and site defaul
 3. Enter your title, description, keywords, and select a default Creative Commons license.
 4. Save the form to display your edits in the course sidebar.
 
+The **Modified** date on the course card is the last time the course *content* changed: an activity, resource or section was added, edited or removed, or the course settings were updated. It is read from Moodle's logs and falls back to the course's own timestamps when the log store is disabled or old logs were cleaned up. Saving the metadata form does not change it.
+
 ### Managing Resource/Activity Metadata
 1. Turn on **Edit mode**.
 2. Click the three dots (options menu) next to any Activity or Resource.

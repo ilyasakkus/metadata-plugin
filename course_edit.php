@@ -94,7 +94,11 @@ if ($existing) {
     }
     $autocontext->coursecategory = metadata_manager::get_course_category_display((int)$courseid) ?: '-';
     $autocontext->date_created = userdate($existing->date_created, get_string('strftimedatefullshort', 'langconfig'));
-    $autocontext->date_modified = userdate($existing->date_modified, get_string('strftimedatefullshort', 'langconfig'));
+    // Same date as the course card: when the course content last changed, not when this form was saved.
+    $lastupdate = course_metadata_manager::get_last_content_update($course);
+    $autocontext->date_modified = $lastupdate > 0
+        ? userdate($lastupdate, get_string('strftimedatefullshort', 'langconfig'))
+        : '-';
 
     // Re-use template, but hide resource-specific formats.
     $autocontext->format = '-';

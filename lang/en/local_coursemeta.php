@@ -119,3 +119,6 @@ $string['course_info_header'] = 'Course Metadata Information';
 $string['course_auto_fields_info'] = 'The following fields are automatically populated: Identifier (UUID), Creator, Course Category, Date Created, and Date Modified.';
 $string['coursemetadatasaved'] = 'Course metadata has been saved successfully.';
 $string['coursemeta_course_title'] = 'Course Metadata';
+
+// Cache definitions.
+$string['cachedef_contentupdate'] = 'Latest content change of each course';

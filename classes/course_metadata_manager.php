@@ -34,6 +34,12 @@ class course_metadata_manager {
     /** @var string Database table name for course metadata. */
     const TABLE = 'local_coursecore_meta';
 
+    /** @var int Seconds after a course cache revision change by which the log store has surely written its event. */
+    const LOG_SETTLE_SECONDS = 60;
+
+    /** @var int Seconds a result worked out before that point is reused. */
+    const RECHECK_SECONDS = 30;
+
     /**
      * Get available course difficulty levels.
      *
@@ -62,7 +68,6 @@ class course_metadata_manager {
             'license' => $license === false ? 'cc-by-sa-4.0' : $license,
             'difficulty_level' => 'beginner',
             'date_created' => $course->timecreated,
-            'date_modified' => $course->timemodified,
         ];
     }
 
@@ -120,6 +125,127 @@ class course_metadata_manager {
     }
 
     /**
+     * Get the time the content of a course last changed.
+     *
+     * This is when someone last added, edited, moved or removed something in the course, or changed the course
+     * settings. It is taken from the Moodle logs, so saving the course metadata does not change it.
+     *
+     * @param \stdClass $course Course record with at least id, timemodified and cacherev.
+     * @return int Unix time of the latest content change.
+     */
+    public static function get_last_content_update(\stdClass $course): int {
+        $coursetime = (int)$course->timemodified;
+
+        // A cached value can only be checked against the course cache revision, so skip the cache without it.
+        if (!isset($course->cacherev)) {
+            return max(self::calculate_content_update($course), $coursetime);
+        }
+
+        // Moodle raises the course cache revision on every content change, which makes a cached value out of date.
+        $now = time();
+        $cacherev = (int)$course->cacherev;
+        $cache = \cache::make('local_coursemeta', 'contentupdate');
+        $cached = $cache->get((int)$course->id);
+        $usable = is_array($cached)
+            && (int)($cached['cacherev'] ?? -1) === $cacherev
+            && $now < (int)($cached['expires'] ?? 0);
+
+        if ($usable) {
+            $updated = (int)($cached['updated'] ?? 0);
+        } else {
+            $updated = self::calculate_content_update($course);
+
+            // The log store writes an event at the end of the request that caused it, a little after the course cache
+            // revision was raised. A value worked out in that gap can miss the event, so it is only kept for a moment.
+            $settled = $now - $cacherev >= self::LOG_SETTLE_SECONDS;
+            $cache->set((int)$course->id, [
+                'cacherev' => $cacherev,
+                'updated' => $updated,
+                'expires' => $settled ? PHP_INT_MAX : $now + self::RECHECK_SECONDS,
+            ]);
+        }
+
+        return max($updated, $coursetime);
+    }
+
+    /**
+     * Work out the latest content change of a course from the logs and the course's own timestamps.
+     *
+     * @param \stdClass $course Course record.
+     * @return int Unix time, 0 if nothing was found.
+     */
+    protected static function calculate_content_update(\stdClass $course): int {
+        global $DB;
+
+        // The logs know about every edit and removal. They are missing when the log store is disabled or old rows
+        // were deleted, so the timestamps kept on sections and activities are used as well.
+        $params = ['courseid' => $course->id];
+        $sectionchanged = $DB->get_field_sql(
+            'SELECT MAX(timemodified) FROM {course_sections} WHERE course = :courseid',
+            $params
+        );
+        $moduleadded = $DB->get_field_sql(
+            'SELECT MAX(added) FROM {course_modules} WHERE course = :courseid',
+            $params
+        );
+
+        return max(self::get_logged_content_update((int)$course->id), (int)$sectionchanged, (int)$moduleadded);
+    }
+
+    /**
+     * Find the latest content change of a course in the Moodle logs.
+     *
+     * @param int $courseid Course ID.
+     * @return int Unix time, 0 if the logs hold no content change of this course.
+     */
+    protected static function get_logged_content_update(int $courseid): int {
+        global $DB;
+
+        [$insql, $params] = $DB->get_in_or_equal(self::get_content_change_events(), SQL_PARAMS_NAMED, 'event');
+        $params['courseid'] = $courseid;
+
+        $latest = 0;
+        foreach (get_log_manager()->get_readers('\core\log\sql_internal_table_reader') as $reader) {
+            $table = $reader->get_internal_log_table_name();
+            $sql = "SELECT l.timecreated
+                      FROM {{$table}} l
+                     WHERE l.courseid = :courseid
+                       AND l.anonymous = 0
+                       AND l.eventname $insql
+                  ORDER BY l.timecreated DESC";
+            try {
+                $time = $DB->get_field_sql($sql, $params, IGNORE_MULTIPLE);
+            } catch (\dml_exception $e) {
+                debugging('Could not read the log table ' . $table . ': ' . $e->getMessage(), DEBUG_DEVELOPER);
+                continue;
+            }
+            $latest = max($latest, (int)$time);
+        }
+
+        return $latest;
+    }
+
+    /**
+     * Names of the events that mean the content of a course was changed.
+     *
+     * The standard log table stores event names with a leading backslash.
+     *
+     * @return string[] Event names.
+     */
+    protected static function get_content_change_events(): array {
+        return [
+            '\\' . \core\event\course_module_created::class,
+            '\\' . \core\event\course_module_updated::class,
+            '\\' . \core\event\course_module_deleted::class,
+            '\\' . \core\event\course_section_created::class,
+            '\\' . \core\event\course_section_updated::class,
+            '\\' . \core\event\course_section_deleted::class,
+            '\\' . \core\event\course_updated::class,
+            '\\' . \core\event\course_restored::class,
+        ];
+    }
+
+    /**
      * Build template context for the course metadata badge display.
      *
      * @param int $courseid Course ID.
@@ -128,14 +254,16 @@ class course_metadata_manager {
     public static function get_badge_context(int $courseid): ?object {
         global $DB;
 
-        $meta = self::get_by_course($courseid);
-        if (!$meta) {
-            $course = $DB->get_record('course', ['id' => $courseid], 'id, fullname, summary, timecreated, timemodified');
-            if (!$course) {
-                return null;
-            }
-            $meta = self::get_defaults($course);
+        $course = $DB->get_record(
+            'course',
+            ['id' => $courseid],
+            'id, fullname, summary, timecreated, timemodified, cacherev'
+        );
+        if (!$course) {
+            return null;
         }
+
+        $meta = self::get_by_course($courseid) ?: self::get_defaults($course);
 
         $context = new \stdClass();
         $context->has_metadata = true;
@@ -221,8 +349,11 @@ class course_metadata_manager {
         if (!empty($meta->date_created)) {
             $context->date_created = userdate($meta->date_created, get_string('strftimedatefullshort', 'langconfig'));
         }
-        if (!empty($meta->date_modified)) {
-            $context->date_modified = userdate($meta->date_modified, get_string('strftimedatefullshort', 'langconfig'));
+
+        // The card shows when the course content last changed, not when this metadata was saved.
+        $lastupdate = self::get_last_content_update($course);
+        if ($lastupdate > 0) {
+            $context->date_modified = userdate($lastupdate, get_string('strftimedatefullshort', 'langconfig'));
         }
 
         // Strings for template.
