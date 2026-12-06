@@ -123,7 +123,7 @@ function local_coursemeta_coursemodule_validation($data, $files) {
     if (func_num_args() >= 3) {
         $data = func_get_arg(1);
     }
-    
+
     $errors = [];
 
     // Description max 200 characters.
