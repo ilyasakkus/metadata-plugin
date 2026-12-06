@@ -45,10 +45,12 @@ Then, log in to Moodle as an Admin and trigger the installation process.
 ## ⚙️ How to Use
 
 ### Managing Course Metadata
+The sidebar card appears on the course page using course details and site defaults before the first metadata edit.
+
 1. Go to your Moodle Course.
 2. Under the **More** dropdown menu (or course administration), click **Course Metadata (Edit)**.
 3. Enter your title, description, keywords, and select a default Creative Commons license.
-4. Save the form. The metadata will now appear as a beautiful sidebar widget on the main course page!
+4. Save the form to display your edits in the course sidebar.
 
 ### Managing Resource/Activity Metadata
 1. Turn on **Edit mode**.

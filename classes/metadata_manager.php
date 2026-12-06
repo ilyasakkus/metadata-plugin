@@ -247,7 +247,7 @@ class metadata_manager {
                 throw $e;
             }
 
-            debugging('local_coursemeta: Missing context during instructor lookup for course ' . $courseid, DEBUG_DEVELOPER);
+            // The course card can still display its other metadata without instructor details.
             return null;
         }
     }

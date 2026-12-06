@@ -112,5 +112,16 @@ function xmldb_local_coursemeta_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026041701, 'local', 'coursemeta');
     }
 
+    if ($oldversion < 2026120600) {
+        // Retire the subject-area mapping while preserving previously entered values.
+        $table = new xmldb_table('local_coursecore_meta');
+        $field = new xmldb_field('alan', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'difficulty_level');
+        if ($dbman->field_exists($table, $field)) {
+            $dbman->rename_field($table, $field, 'legacyalan');
+        }
+
+        upgrade_plugin_savepoint(true, 2026120600, 'local', 'coursemeta');
+    }
+
     return true;
 }

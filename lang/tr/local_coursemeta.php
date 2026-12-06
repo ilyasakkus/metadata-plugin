@@ -44,10 +44,6 @@ $string['keywords'] = 'Anahtar Kelimeler';
 $string['keywords_help'] = 'Bu kaynağı tanımlayan 5-10 adet virgülle ayrılmış anahtar kelime girin.';
 $string['learning_resource_type'] = 'Kaynak Türü';
 $string['learning_resource_type_help'] = 'Öğrenme kaynağının türünü seçin.';
-$string['alan'] = 'Alan';
-$string['alan_help'] = '"Müfredat Dışı" kategorisinin altındaki alanlardan birini seçin.';
-$string['alan_select'] = '-- Alan seçin --';
-$string['alan_invalid'] = 'Lütfen listeden geçerli bir alan seçin.';
 $string['difficulty_level'] = 'Zorluk Seviyesi';
 $string['difficulty_level_beginner'] = 'Başlangıç';
 $string['difficulty_level_intermediate'] = 'Orta Seviye';
@@ -113,7 +109,7 @@ $string['overview_deleted_resource'] = 'Silinmiş Kaynak';
 
 // Ayarlar.
 $string['settings_default_license'] = 'Varsayılan lisans';
-$string['settings_default_license_desc'] = 'Kaynak metadata düzenlenirken varsayılan olarak seçili olacak lisans.';
+$string['settings_default_license_desc'] = 'İlk metadata kaydından önce ders kartında gösterilen ve yeni metadata formlarında seçili gelen lisans.';
 $string['settings_show_in_course'] = 'Kaynak sayfalarında metadata göster';
 $string['settings_show_in_course_desc'] = 'Etkinleştirildiğinde, metadata ve lisans bilgileri kaynak sayfalarında gösterilir.';
 

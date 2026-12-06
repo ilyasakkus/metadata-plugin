@@ -36,15 +36,11 @@ use local_coursemeta\metadata_manager;
  */
 class course_metadata_form extends \moodleform {
 
-    /** @var array Category options available for the Alan field. */
-    private array $alanoptions = [];
-
     /**
      * Define the form elements.
      */
     protected function definition() {
         $mform = $this->_form;
-        $currentalan = (int)($this->_customdata['currentalan'] ?? 0);
 
         // Hidden fields.
         $mform->addElement('hidden', 'courseid');
@@ -76,10 +72,6 @@ class course_metadata_form extends \moodleform {
         $mform->addHelpButton('license', 'license', 'local_coursemeta');
         $mform->setType('license', PARAM_TEXT);
 
-        // Default.
-        $defaultlicense = get_config('local_coursemeta', 'default_license');
-        $mform->setDefault('license', $defaultlicense ?: 'cc-by-sa-4.0');
-
         // Keywords.
         $mform->addElement('header', 'keywordsheader', get_string('keywords', 'local_coursemeta'));
         $mform->setExpanded('keywordsheader', true);
@@ -88,12 +80,6 @@ class course_metadata_form extends \moodleform {
             ['rows' => 3, 'cols' => 60]);
         $mform->setType('keywords', PARAM_TEXT);
         $mform->addHelpButton('keywords', 'keywords', 'local_coursemeta');
-
-        // Alan.
-        $this->alanoptions = course_metadata_manager::get_alan_options($currentalan);
-        $mform->addElement('select', 'alan', get_string('alan', 'local_coursemeta'), $this->alanoptions);
-        $mform->setType('alan', PARAM_INT);
-        $mform->addHelpButton('alan', 'alan', 'local_coursemeta');
 
         // Difficulty level.
         $difficultylevels = course_metadata_manager::get_difficulty_levels();
@@ -110,24 +96,5 @@ class course_metadata_form extends \moodleform {
 
         // Buttons.
         $this->add_action_buttons(true, get_string('savechanges'));
-    }
-
-    /**
-     * Validate course-level metadata form values.
-     *
-     * @param array $data Form data.
-     * @param array $files Uploaded files.
-     * @return array Validation errors.
-     */
-    public function validation($data, $files) {
-        $errors = parent::validation($data, $files);
-
-        // QuickForm can omit unavailable select values from the exported data.
-        $alan = $this->_form->getSubmitValue('alan') ?? $data['alan'] ?? 0;
-        if ((!is_int($alan) && !is_string($alan)) || ($alan !== '' && !isset($this->alanoptions[$alan]))) {
-            $errors['alan'] = get_string('alan_invalid', 'local_coursemeta');
-        }
-
-        return $errors;
     }
 }

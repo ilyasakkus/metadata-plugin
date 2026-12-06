@@ -7,7 +7,7 @@
 }}
 
 {{#has_metadata}}
-<div class="coursemeta-badge card mb-3 mt-3" id="coursemeta-badge" data-coursemeta-template-version="2026041701" data-creator-profile-api="{{creator_profile_api_url}}">
+<div class="coursemeta-badge card mb-3 mt-3" id="coursemeta-badge" data-coursemeta-template-version="2026120600" data-creator-profile-api="{{creator_profile_api_url}}">
     {{#has_creator_profiles}}
     <span class="coursemeta-creator-profiles d-none" aria-hidden="true">
         {{#creator_profiles}}
@@ -41,9 +41,9 @@
             {{! Title & description }}
             {{#has_title}}
             <div class="coursemeta-desc mb-2">
-                <strong>{{{title}}}</strong>
+                <strong>{{title}}</strong>
                 {{#has_description}}
-                <span class="text-muted"> — {{{description}}}</span>
+                <span class="text-muted"> — {{description}}</span>
                 {{/has_description}}
             </div>
             {{/has_title}}
@@ -74,25 +74,16 @@
                         <span class="coursemeta-label">
                             <i class="fa fa-folder-open"></i> {{{str_course_category}}}:
                         </span>
-                        <span class="coursemeta-value">{{{course_category}}}</span>
+                        <span class="coursemeta-value">{{course_category}}</span>
                     </div>
                     {{/has_course_category}}
-
-                    {{#has_alan}}
-                    <div class="coursemeta-item flex-grow-1">
-                        <span class="coursemeta-label">
-                            <i class="fa fa-sitemap"></i> {{{str_alan}}}:
-                        </span>
-                        <span class="coursemeta-value">{{{alan}}}</span>
-                    </div>
-                    {{/has_alan}}
 
                     {{#has_difficulty_level}}
                     <div class="coursemeta-item flex-grow-1">
                         <span class="coursemeta-label">
                             <i class="fa fa-signal"></i> {{{str_difficulty_level}}}:
                         </span>
-                        <span class="coursemeta-value">{{{difficulty_level}}}</span>
+                        <span class="coursemeta-value">{{difficulty_level}}</span>
                     </div>
                     {{/has_difficulty_level}}
 
@@ -116,26 +107,30 @@
                     {{/has_filesize}}
                     {{/is_course_meta}}
 
+                    {{#date_created}}
                     <div class="coursemeta-item flex-grow-1">
                         <span class="coursemeta-label">
                             <i class="fa fa-calendar"></i> {{{str_date_created}}}:
                         </span>
                         <span class="coursemeta-value">{{{date_created}}}</span>
                     </div>
+                    {{/date_created}}
 
+                    {{#date_modified}}
                     <div class="coursemeta-item flex-grow-1">
                         <span class="coursemeta-label">
                             <i class="fa fa-pencil"></i> {{{str_date_modified}}}:
                         </span>
                         <span class="coursemeta-value">{{{date_modified}}}</span>
                     </div>
+                    {{/date_modified}}
                     
                     {{#has_license}}
                     <div class="coursemeta-item flex-grow-1 w-100">
                         <span class="coursemeta-label">
                             <i class="fa fa-balance-scale"></i> {{{str_identifier}}}:
                         </span>
-                        <span class="coursemeta-value d-inline-flex align-items-center gap-1" title="UUID: {{{identifier}}}">
+                        <span class="coursemeta-value d-inline-flex align-items-center gap-1" {{#identifier}}title="UUID: {{identifier}}"{{/identifier}}>
                             <a href="{{{license_url}}}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
                                 {{#license_icons}}
                                 <span class="cc-icon cc-icon-{{icon}}" style="vertical-align: middle;"></span>
@@ -151,7 +146,7 @@
                         <span class="coursemeta-label">
                             <i class="fa fa-fingerprint"></i> {{{str_identifier}}}:
                         </span>
-                        <span class="coursemeta-value text-muted" title="UUID: {{{identifier}}}" style="cursor: help;">
+                        <span class="coursemeta-value text-muted" {{#identifier}}title="UUID: {{identifier}}"{{/identifier}} style="cursor: help;">
                             <i class="fa fa-info-circle"></i> Lisans Belirtilmedi
                         </span>
                     </div>

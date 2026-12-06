@@ -56,24 +56,13 @@ $existing = course_metadata_manager::get_by_course($courseid);
 // Prepare form.
 $form = new course_metadata_form(
     $pageurl->out(false),
-    ['currentalan' => (int)($existing->alan ?? 0)],
+    null,
     'post',
     '',
     ['class' => 'coursemeta-form']
 );
 
-if ($existing) {
-    if (empty($existing->courseid)) {
-        $existing->courseid = $courseid;
-    }
-    $form->set_data($existing);
-} else {
-    $form->set_data([
-        'courseid' => $course->id,
-        'title' => $course->fullname,
-        'description' => strip_tags($course->summary)
-    ]);
-}
+$form->set_data($existing ?: course_metadata_manager::get_defaults($course));
 
 // Handle form.
 if ($form->is_cancelled()) {

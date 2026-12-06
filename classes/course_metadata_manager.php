@@ -34,9 +34,6 @@ class course_metadata_manager {
     /** @var string Database table name for course metadata. */
     const TABLE = 'local_coursecore_meta';
 
-    /** @var string Parent category name used to populate the "Alan" selector. */
-    const ALAN_PARENT_CATEGORY = 'Müfredat Dışı';
-
     /**
      * Get available course difficulty levels.
      *
@@ -51,82 +48,22 @@ class course_metadata_manager {
     }
 
     /**
-     * Get the parent category used for alan options.
+     * Defaults shared by the first edit and the course card before its first save.
      *
-     * @return object|null Category record or null if not found.
+     * @param \stdClass $course Moodle course record.
+     * @return \stdClass Course metadata defaults.
      */
-    protected static function get_alan_parent_category(): ?object {
-        global $DB;
-
-        $categories = $DB->get_records(
-            'course_categories',
-            ['name' => self::ALAN_PARENT_CATEGORY],
-            'sortorder ASC, id ASC',
-            'id, name, parent'
-        );
-
-        if (empty($categories)) {
-            return null;
-        }
-
-        return reset($categories) ?: null;
-    }
-
-    /**
-     * Get alan options from direct children of the "Müfredat Dışı" category.
-     *
-     * @param int $currentalan Currently selected category id, if any.
-     * @return array Select options.
-     */
-    public static function get_alan_options(int $currentalan = 0): array {
-        global $DB;
-
-        $options = [0 => get_string('alan_select', 'local_coursemeta')];
-        $parent = self::get_alan_parent_category();
-
-        if ($parent) {
-            $children = $DB->get_records(
-                'course_categories',
-                ['parent' => $parent->id],
-                'sortorder ASC, name ASC, id ASC',
-                'id, name'
-            );
-
-            foreach ($children as $child) {
-                $options[(string)$child->id] = $child->name;
-            }
-        }
-
-        if ($currentalan > 0 && !isset($options[(string)$currentalan])) {
-            $current = $DB->get_record('course_categories', ['id' => $currentalan], 'id, name', IGNORE_MISSING);
-            if ($current) {
-                $options[(string)$current->id] = $current->name;
-            }
-        }
-
-        return $options;
-    }
-
-    /**
-     * Resolve the display name for a saved alan value.
-     *
-     * @param mixed $alan Saved alan value.
-     * @return string Human-readable display label.
-     */
-    public static function get_alan_display($alan): string {
-        global $DB;
-
-        $alan = trim((string)$alan);
-        if ($alan === '') {
-            return '';
-        }
-
-        if (!ctype_digit($alan)) {
-            return $alan;
-        }
-
-        $category = $DB->get_record('course_categories', ['id' => (int)$alan], 'id, name', IGNORE_MISSING);
-        return $category ? $category->name : '';
+    public static function get_defaults(\stdClass $course): \stdClass {
+        $license = get_config('local_coursemeta', 'default_license');
+        return (object)[
+            'courseid' => $course->id,
+            'title' => $course->fullname,
+            'description' => html_entity_decode(strip_tags((string)$course->summary), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'license' => $license === false ? 'cc-by-sa-4.0' : $license,
+            'difficulty_level' => 'beginner',
+            'date_created' => $course->timecreated,
+            'date_modified' => $course->timemodified,
+        ];
     }
 
     /**
@@ -155,7 +92,6 @@ class course_metadata_manager {
 
         // Auto-populate creator from active instructors in course participants.
         $data->creator = metadata_manager::get_course_instructors_display((int)$data->courseid, $existing->creator ?? '');
-        $data->alan = !empty($data->alan) ? (int)$data->alan : null;
 
         if ($existing) {
             $data->id = $existing->id;
@@ -187,18 +123,24 @@ class course_metadata_manager {
      * Build template context for the course metadata badge display.
      *
      * @param int $courseid Course ID.
-     * @return object|null Template context or null if no metadata.
+     * @return object|null Template context or null if the course does not exist.
      */
     public static function get_badge_context(int $courseid): ?object {
+        global $DB;
+
         $meta = self::get_by_course($courseid);
         if (!$meta) {
-            return null;
+            $course = $DB->get_record('course', ['id' => $courseid], 'id, fullname, summary, timecreated, timemodified');
+            if (!$course) {
+                return null;
+            }
+            $meta = self::get_defaults($course);
         }
 
         $context = new \stdClass();
         $context->has_metadata = true;
         $context->is_course_meta = true; // Flag for template display differences if needed
-        $context->identifier = $meta->identifier;
+        $context->identifier = $meta->identifier ?? '';
 
         // Title.
         if (!empty($meta->title)) {
@@ -246,14 +188,6 @@ class course_metadata_manager {
             $context->difficulty_level = $levels[$meta->difficulty_level] ?? $meta->difficulty_level;
         }
 
-        if (!empty($meta->alan)) {
-            $alandisplay = self::get_alan_display($meta->alan);
-            if ($alandisplay !== '') {
-                $context->has_alan = true;
-                $context->alan = $alandisplay;
-            }
-        }
-
         // Auto-populated fields.
         $creatorinfo = metadata_manager::get_course_instructors_profiled_display($courseid);
         $creator = $creatorinfo->html;
@@ -284,8 +218,12 @@ class course_metadata_manager {
             $context->course_category = $coursecategory;
         }
 
-        $context->date_created = userdate($meta->date_created, get_string('strftimedatefullshort', 'langconfig'));
-        $context->date_modified = userdate($meta->date_modified, get_string('strftimedatefullshort', 'langconfig'));
+        if (!empty($meta->date_created)) {
+            $context->date_created = userdate($meta->date_created, get_string('strftimedatefullshort', 'langconfig'));
+        }
+        if (!empty($meta->date_modified)) {
+            $context->date_modified = userdate($meta->date_modified, get_string('strftimedatefullshort', 'langconfig'));
+        }
 
         // Strings for template.
         $context->str_title = get_string('coursemeta_course_title', 'local_coursemeta');
@@ -293,7 +231,6 @@ class course_metadata_manager {
         $context->str_creator = get_string('contentcreator', 'local_coursemeta');
         $context->str_keywords = get_string('contentkeywords', 'local_coursemeta');
         $context->str_course_category = get_string('coursecategory', 'local_coursemeta');
-        $context->str_alan = get_string('alan', 'local_coursemeta');
         $context->str_difficulty_level = get_string('difficulty_level', 'local_coursemeta');
         $context->str_date_created = get_string('contentdatecreated', 'local_coursemeta');
         $context->str_date_modified = get_string('contentdatemodified', 'local_coursemeta');

@@ -44,10 +44,6 @@ $string['keywords'] = 'Keywords';
 $string['keywords_help'] = 'Enter 5-10 comma-separated keywords describing this resource.';
 $string['learning_resource_type'] = 'Resource Type';
 $string['learning_resource_type_help'] = 'Select the type of learning resource.';
-$string['alan'] = 'Area';
-$string['alan_help'] = 'Select one of the areas under the "Müfredat Dışı" category.';
-$string['alan_select'] = '-- Select an area --';
-$string['alan_invalid'] = 'Please select a valid area from the list.';
 $string['difficulty_level'] = 'Difficulty Level';
 $string['difficulty_level_beginner'] = 'Beginner';
 $string['difficulty_level_intermediate'] = 'Intermediate';
@@ -113,7 +109,7 @@ $string['overview_deleted_resource'] = 'Deleted Resource';
 
 // Settings.
 $string['settings_default_license'] = 'Default license';
-$string['settings_default_license_desc'] = 'The default license pre-selected when editing resource metadata.';
+$string['settings_default_license_desc'] = 'The license shown on a course card before its first metadata save and preselected in new metadata forms.';
 $string['settings_show_in_course'] = 'Show metadata badge on resource pages';
 $string['settings_show_in_course_desc'] = 'When enabled, metadata and license badge will be displayed on resource pages.';
 
